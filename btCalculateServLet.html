@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>App-Level Behavior Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { font-family: Arial; margin:0; background:#f5f7fb; }
+.header { background:#4a6cf7; color:white; padding:15px; text-align:center; font-size:22px; }
+.container { padding:20px; max-width:1100px; margin:auto; }
+table { border-collapse: collapse; width:100%; background:white; }
+th,td { border:1px solid #ddd; padding:10px; text-align:center; }
+th { background:#eef2ff; }
+input { width:60px; padding:5px; }
+button { padding:8px 12px; margin:5px; border:none; border-radius:6px; cursor:pointer; }
+.primary { background:#4a6cf7; color:white; }
+.success { background:#22c55e; color:white; }
+.danger { background:#ef4444; color:white; }
+.card { background:white; padding:15px; margin-top:20px; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
+</style>
+</head>
+<body>
+
+<div class="header">📊 App-Level Behavior Tracker</div>
+
+<div class="container">
+
+<label><b>Date:</b> <input type="date" id="date"></label>
+
+<div class="card">
+<table>
+<tr>
+<th>Day</th><th>Good</th><th>OK</th><th>Poor</th><th>Blank</th><th>%</th>
+</tr>
+<script>
+const days=["Mon","Tue","Wed","Thu","Fri"];
+document.write(days.map((d,i)=>`
+<tr>
+<td>${d}</td>
+<td><input id="g${i}" type="number" value="0"></td>
+<td><input id="o${i}" type="number" value="0"></td>
+<td><input id="p${i}" type="number" value="0"></td>
+<td><input id="b${i}" type="number" value="10"></td>
+<td id="t${i}">0%</td>
+</tr>`).join(""));
+</script>
+</table>
+</div>
+
+<div class="card">
+<h3>🎯 Custom Goals</h3>
+<input id="newBehavior" placeholder="Behavior">
+<input id="target" type="number" placeholder="Target">
+<button class="primary" onclick="addBehavior()">Add</button>
+<ul id="behaviorList"></ul>
+</div>
+
+<div class="card">
+<button class="primary" onclick="calculate()">Calculate</button>
+<button class="success" onclick="saveWeek()">Save</button>
+<button onclick="loadHistory()">History</button>
+<button class="danger" onclick="resetAll()">Reset</button>
+<button onclick="window.print()">Export PDF</button>
+</div>
+
+<div class="card">
+<h3>📈 Summary</h3>
+<p>Weekly %: <span id="weekly">0%</span></p>
+<p>Grade: <span id="grade">-</span></p>
+</div>
+
+<div class="card">
+<canvas id="chart"></canvas>
+</div>
+
+<div class="card">
+<h3>📚 History</h3>
+<ul id="history"></ul>
+</div>
+
+</div>
+
+<script>
+let behaviors=[];
+
+function calculate(){
+let total=0,data=[];
+for(let i=0;i<5;i++){
+let g=v(`g${i}`),o=v(`o${i}`),p=v(`p${i}`),b=v(`b${i}`);
+if(g+o+p+b!==10){alert("Each day must = 10 periods");return;}
+let score=(g*1+o*0.75+p*0.5)*10;
+id(`t${i}`).innerText=score+"%";
+total+=score; data.push(score);
+}
+let weekly=(total/5);
+id("weekly").innerText=weekly.toFixed(2)+"%";
+id("grade").innerText=grade(weekly);
+draw(data);
+}
+
+function grade(p){return p>=90?"A+":p>=80?"A":p>=70?"B":p>=60?"C":"D";}
+
+function draw(d){
+const ctx=id("chart");
+if(window.chart) chart.destroy();
+window.chart=new Chart(ctx,{type:'line',data:{labels:days,datasets:[{data:d}]}});
+}
+
+function addBehavior(){
+let n=id("newBehavior").value;
+let t=v("target");
+if(!n||!t) return;
+behaviors.push({n,t,d:0}); renderBehaviors();
+}
+
+function renderBehaviors(){
+let list=id("behaviorList"); list.innerHTML="";
+behaviors.forEach((b,i)=>{
+list.innerHTML+=`<li>${b.n}: ${b.d}/${b.t}
+<button onclick="inc(${i})">+1</button></li>`;
+});
+}
+
+function inc(i){behaviors[i].d++;renderBehaviors();}
+
+function saveWeek(){
+let h=JSON.parse(localStorage.getItem("hist")||"[]");
+h.push({date:id("date").value,score:id("weekly").innerText});
+localStorage.setItem("hist",JSON.stringify(h));
+alert("Saved!");
+}
+
+function loadHistory(){
+let h=JSON.parse(localStorage.getItem("hist")||"[]");
+let list=id("history"); list.innerHTML="";
+h.forEach(x=>list.innerHTML+=`<li>${x.date} → ${x.score}</li>`);
+}
+
+function resetAll(){
+for(let i=0;i<5;i++){
+id(`g${i}`).value=0;id(`o${i}`).value=0;id(`p${i}`).value=0;id(`b${i}`).value=10;
+id(`t${i}`).innerText="0%";
+}
+id("weekly").innerText="0%";id("grade").innerText="-";
+behaviors=[];renderBehaviors();
+}
+
+function id(x){return document.getElementById(x);} 
+function v(x){return +id(x).value;}
+</script>
+
+</body>
+</html>
